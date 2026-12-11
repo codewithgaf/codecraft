@@ -1,4 +1,3 @@
-
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -7,7 +6,7 @@ const app = express();
 
 // Application configuration
 const PORT = 5000;
-const DATA_FILE = path.join(__dirname, '..', 'data', 'courses.json');
+const DATA_FILE = path.join(__dirname, 'courses.json');
 
 const VALID_STATUSES = [
     'Not Started',
@@ -165,6 +164,31 @@ app.get('/api/courses', (req, res) => {
         res.status(500).json({
             success: false,
             error: `Failed to retrieve courses: ${error.message}`
+        });
+    }
+});
+
+// GET the total number of courses and a count for each status
+// Keep this route before /api/courses/:id so "stats" is not treated as an ID.
+app.get('/api/courses/stats', (req, res) => {
+    try {
+        const courses = loadCourses();
+        const coursesByStatus = Object.fromEntries(
+            VALID_STATUSES.map(status => [
+                status,
+                courses.filter(course => course.status === status).length
+            ])
+        );
+
+        res.status(200).json({
+            success: true,
+            total_courses: courses.length,
+            courses_by_status: coursesByStatus
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            error: `Failed to retrieve course statistics: ${error.message}`
         });
     }
 });
